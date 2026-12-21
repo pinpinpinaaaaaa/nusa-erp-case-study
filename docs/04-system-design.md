@@ -186,9 +186,10 @@ sequenceDiagram
 | Application | FastAPI, one Python package per module | Same stack for all 8 phases; module boundaries match the module map |
 | Data | PostgreSQL 16, SQLAlchemy 2, Alembic | Transactions for order, invoice and payment writes; migrations per phase |
 | Reporting | Power BI Desktop on read-only views | The dashboard cannot change data; views hide internal columns |
-| Hosting | Docker Compose on an office server, Caddy for HTTPS | No paid cloud (constraint); one command to start or restore |
+| Hosting | Docker Compose on an office server; Caddy for HTTPS inside the office | No paid cloud (constraint); one command to start or restore |
+| Remote access | Cloudflare Tunnel with Cloudflare Access login, free plan | Salesmen reach the server from 4G without opening router ports or paying for a static IP (D8) |
 
-Salesmen reach the server from outside the office. The server needs a fixed public address or a tunnel. This is open question Q6 in section 7.
+Salesmen reach the server from outside the office through Cloudflare Tunnel. A small `cloudflared` container opens an outbound connection to Cloudflare, so no router port is opened and no static IP is needed. Cloudflare Access adds a login before the app for remote users. Office PCs use the LAN address and do not pass through Cloudflare.
 
 ## 5. Data model
 
@@ -297,9 +298,4 @@ The pages call these endpoints with HTMX. FastAPI publishes the full schema at `
 | D5 | Credit check counts confirmed but uninvoiced orders | Two orders confirmed on the same day must not both pass against the same limit | Count invoices only |
 | D6 | Payments link to invoices through an allocation table | One transfer can pay several invoices, and one invoice can be paid in parts | One invoice per payment |
 | D7 | Power BI reads views, not tables | Table changes in later phases do not break the dashboard | Direct table access |
-
-### Open question
-
-| # | Question | Owner | Needed by |
-|---|---|---|---|
-| Q6 | How do salesmen reach the office server from outside: fixed public IP with the router forwarding HTTPS, or a free tunnel service? | Staf IT, Manajer Keuangan | F1 sprint 1 |
+| D8 | Remote access through Cloudflare Tunnel, Access only for users outside the office | Free; no open ports; HTTPS handled by Cloudflare. The free plan covers 50 Access users, and only remote roles (about 20 people) need it, so the 58-person company stays within the limit after F7 | Static IP with port forwarding (monthly ISP cost, server exposed); VPN app on each phone (extra step that pushes salesmen back to WhatsApp, risk R1) |

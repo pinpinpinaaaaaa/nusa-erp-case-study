@@ -67,7 +67,7 @@ Warehouse and delivery modules come later, so Phase 1 keeps three steps manual o
 - **Credit exposure counts confirmed orders, not only invoices**, so two orders on the same day cannot both pass against one limit.
 - **Overdue is calculated, never stored**, so it cannot go stale.
 - **The traceability matrix found a gap.** One rule (minimarket shelf life) needs batch data, so it moved from F1 to F3.
-- **Open questions are tracked with owners and deadlines** instead of guessed. Three were answered by stakeholders during the blueprint; three remain.
+- **Open questions are tracked with owners and deadlines** instead of guessed. Four were answered by stakeholders during the blueprint; two remain (Q4 loss reasons, Q5 commission), and both belong to later phases.
 
 ## My Role
 

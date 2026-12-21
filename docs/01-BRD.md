@@ -4,7 +4,7 @@
 |---|---|
 | **Project** | Nusa ERP |
 | **Organisation** | PT Nusa Pangan Distribusi (NPD), a fictional company |
-| **Version** | 0.2, Q1–Q3 resolved |
+| **Version** | 0.3, Q1–Q3 and Q6 resolved |
 | **Date** | 21 December 2026 |
 | **Author** | Devina Dewi Faustina Basam, Business / System Analyst |
 | **Phase** | Fase 0, Blueprint |
@@ -214,7 +214,7 @@ Rules for F1 are complete. Rules for later phases cover the main policies and ar
 | Assumption | The Cikarang warehouse is rented, so PPh 4(2) applies to rent. |
 | Constraint | One stack for all modules: Python FastAPI, PostgreSQL, Jinja2 with HTMX, Docker Compose. |
 | Constraint | Each phase ends with a working module before the next phase starts. |
-| Constraint | No paid cloud services. |
+| Constraint | No paid cloud services. The only recurring cost accepted is a domain name for remote access (D8). |
 | Dependency | The F1 dashboard needs Power BI Desktop and a read-only database connection. |
 | Dependency | F3 Warehouse depends on the product master from F1. F6 Accounting depends on transactions from F1 to F5. |
 
@@ -230,10 +230,9 @@ Rules for F1 are complete. Rules for later phases cover the main policies and ar
 
 ## 9. Open questions
 
-Resolved on 21 December 2026: Q1 VAT-exempt SKUs (now in BR-05), Q2 return settlement (BR-24), Q3 HoReCa discounts (BR-14).
+Resolved on 21 December 2026: Q1 VAT-exempt SKUs (now in BR-05), Q2 return settlement (BR-24), Q3 HoReCa discounts (BR-14), Q6 remote access for salesmen (Cloudflare Tunnel, decision D8 in [system design](04-system-design.md)).
 
 | # | Question | Owner | Needed by |
 |---|---|---|---|
 | Q4 | Which loss reasons go on the fixed list for BR-27? | Supervisor Sales | F2 |
 | Q5 | Commission rate and basis (paid invoices, margin, or volume)? | Direktur Utama | F7 |
-| Q6 | How do salesmen reach the office server from outside: fixed public IP or a free tunnel service? (raised in [system design](04-system-design.md)) | Staf IT, Manajer Keuangan | F1 sprint 1 |
