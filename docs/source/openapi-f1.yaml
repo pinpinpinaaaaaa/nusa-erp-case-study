@@ -1,0 +1,182 @@
+openapi: 3.1.0
+info:
+  title: Nusa ERP, Phase 1 (Sales)
+  version: 0.1.0
+  description: Draft interface for Phase 1. Pages call these endpoints through HTMX; every call needs a logged-in session and the role shown in each operation.
+servers:
+  - url: https://erp.nusapangan.local
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: nusa_session
+  schemas:
+    Money:
+      type: string
+      pattern: '^\d+(\.\d{2})?$'
+      description: Rupiah amount with two decimals, sent as a string to avoid rounding errors.
+    OrderLineIn:
+      type: object
+      required: [product_id, qty_cartons]
+      properties:
+        product_id: {type: integer}
+        qty_cartons: {type: integer, minimum: 1}
+        discount_pct: {type: number, minimum: 0, maximum: 100, default: 0}
+    OrderIn:
+      type: object
+      required: [customer_id, channel, lines]
+      properties:
+        customer_id: {type: integer}
+        channel: {type: string, enum: [visit, phone, whatsapp]}
+        lines: {type: array, minItems: 1, items: {$ref: '#/components/schemas/OrderLineIn'}}
+    OrderOut:
+      type: object
+      properties:
+        id: {type: integer}
+        order_no: {type: string, example: SO-270105-0001}
+        status:
+          type: string
+          enum: [Submitted, WaitingToCombine, Combined, WaitingDiscountApproval, ReturnedToSalesman, Held, Rejected, ReadyToConfirm, Confirmed, Cancelled]
+        total_cartons: {type: integer}
+        total_amount: {$ref: '#/components/schemas/Money'}
+        hold_reason: {type: [string, 'null'], enum: [limit, overdue, null]}
+    Decision:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        reason: {type: string, minLength: 10}
+    PaymentIn:
+      type: object
+      required: [customer_id, method, amount, received_on]
+      properties:
+        customer_id: {type: integer}
+        method: {type: string, enum: [cash, transfer]}
+        amount: {$ref: '#/components/schemas/Money'}
+        received_on: {type: string, format: date}
+        bank_reference: {type: string}
+        invoice_id: {type: integer, description: Optional. Without it the oldest open invoice is paid first (BR-21).}
+    ReturnIn:
+      type: object
+      required: [invoice_id, reason, lines]
+      properties:
+        invoice_id: {type: integer}
+        reason: {type: string, enum: [damaged, expired]}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [product_id, qty_pcs]
+            properties:
+              product_id: {type: integer}
+              qty_pcs: {type: integer, minimum: 1}
+    Error:
+      type: object
+      properties:
+        code: {type: string, example: RETURN_WINDOW_CLOSED}
+        message: {type: string, example: Return window ended on 7 March}
+security:
+  - session: []
+paths:
+  /orders:
+    post:
+      summary: Submit an order (US-10, US-11)
+      description: Prices lines, checks minimum order, discounts and credit in one transaction. Roles salesman, admin_order.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderIn'}}}}
+      responses:
+        '201': {description: Order saved with its resulting status, content: {application/json: {schema: {$ref: '#/components/schemas/OrderOut'}}}}
+        '403': {description: Customer does not belong to this salesman}
+        '422': {description: Validation failed, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /orders/{id}/combine:
+    post:
+      summary: Combine orders waiting for the minimum (US-12)
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {with_order_id: {type: integer}}}}}}
+      responses: {'200': {description: Combined order, content: {application/json: {schema: {$ref: '#/components/schemas/OrderOut'}}}}}
+  /orders/{id}/confirm:
+    post:
+      summary: Confirm order and create invoice (US-16, US-17)
+      description: Requires stock_checked = true until Phase 3. Sets ship date from the 15.00 cut-off. Role admin_order.
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [stock_checked], properties: {stock_checked: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Confirmed; returns invoice_no and ship_date}
+        '409': {description: Order is not ReadyToConfirm}
+  /discount-approvals/{id}/decision:
+    post:
+      summary: Approve or reject a discount (US-13)
+      description: Role spv_sales for 5-10%, mgr_penjualan for any level.
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}}
+      responses: {'200': {description: Decision saved}, '403': {description: Level above the user's authority}}
+  /credit-holds/{id}/decision:
+    post:
+      summary: Release or reject a held order (US-15)
+      description: Role spv_sales only (BR-11).
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}}
+      responses: {'200': {description: Decision saved}}
+  /invoices/{id}/tax-invoice-number:
+    put:
+      summary: Record the Coretax tax invoice number (US-18)
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [tax_invoice_no], properties: {tax_invoice_no: {type: string}}}}}}
+      responses: {'200': {description: Saved and logged}}
+  /invoices/{id}/delivered:
+    put:
+      summary: Mark invoice delivered from the signed slip (US-21)
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [delivered_on], properties: {delivered_on: {type: string, format: date}}}}}}
+      responses: {'200': {description: Due date recalculated}}
+  /payments:
+    post:
+      summary: Record a transfer (US-20)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIn'}}}}
+      responses: {'201': {description: Payment saved with its allocations and any customer credit}}
+  /cash-deposits:
+    post:
+      summary: Record a driver's cash deposit for a route and day (US-20, BR-22)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [route_id, deposit_date, deposited_amount]
+              properties:
+                route_id: {type: integer}
+                deposit_date: {type: string, format: date}
+                deposited_amount: {$ref: '#/components/schemas/Money'}
+      responses: {'201': {description: Saved; difference flagged when not zero}}
+  /returns:
+    post:
+      summary: Request a return (US-24)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReturnIn'}}}}
+      responses:
+        '201': {description: Return waiting for inspection}
+        '422': {description: Window closed or quantity above delivered, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /returns/{id}/settlement:
+    post:
+      summary: Record inspection and settlement (US-25)
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inspection]
+              properties:
+                inspection: {type: string, enum: [accepted, rejected]}
+                note: {type: string}
+                settlement: {type: string, enum: [replacement, credit_note]}
+                nota_retur_no: {type: string}
+      responses: {'200': {description: Settled or closed}}
+  /products/{id}/approval:
+    post:
+      summary: Approve or reject a new SKU (US-05)
+      description: Role mgr_operasional. Approve is refused while the compliance check fails.
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}}
+      responses: {'200': {description: Decision saved}, '409': {description: Compliance check failed}}

@@ -1,0 +1,39 @@
+digraph modules {
+  graph [rankdir=LR, fontname="Inter", bgcolor="white", pad=0.4, nodesep=0.55, ranksep=1.25, splines=true,
+         label="Nusa ERP · module map\nBox colour = delivery phase · arrows = data passed between modules",
+         labelloc=t, fontsize=17];
+  node  [fontname="Inter", fontsize=12, shape=box, style="rounded,filled", color="#52606d", penwidth=1.3, margin="0.22,0.12"];
+  edge  [fontname="Inter", fontsize=10.5, color="#7b8794", fontcolor="#3e4c59", arrowsize=0.7];
+
+  master [label=<<b>Master data &amp; access</b>  [F1]<br/><font point-size="10.5">customers, products (ingredients, sugar, salt,<br/>halal and BPOM numbers, VAT status), users, roles</font>>, fillcolor="#e3f2ec", color="#2f7d5b"];
+  crm   [label=<<b>CRM</b>  [F2]<br/><font point-size="10.5">inquiries, pipeline, quotations,<br/>loss reasons, visits, sampling, complaints</font>>, fillcolor="#e8f0fe", color="#4c5fd5"];
+  sales [label=<<b>Sales</b>  [F1]<br/><font point-size="10.5">orders, credit-limit check, discount approval,<br/>invoices with VAT, payments, receivables, returns</font>>, fillcolor="#e3f2ec", color="#2f7d5b", penwidth=2.2];
+  dash  [label=<<b>Sales dashboard</b>  [F1]<br/><font point-size="10.5">Power BI</font>>, fillcolor="#e3f2ec", color="#2f7d5b"];
+  wh    [label=<<b>Warehouse &amp; Stock</b>  [F3]<br/><font point-size="10.5">receiving, batch and expiry, FEFO, halal block,<br/>stock count, recall tracing</font>>, fillcolor="#fff4e5", color="#c77700"];
+  dlv   [label=<<b>Delivery</b>  [F4]<br/><font point-size="10.5">routes, delivery notes, proof of delivery,<br/>driver cash deposit</font>>, fillcolor="#fdf0f6", color="#b03a7a"];
+  pur   [label=<<b>Purchasing</b>  [F5]<br/><font point-size="10.5">purchase orders, supplier payments,<br/>PPh 23 and 4(2) withholding</font>>, fillcolor="#f3eefc", color="#7048c2"];
+  acc   [label=<<b>Accounting</b>  [F6]<br/><font point-size="10.5">automatic journals, ledger, balance sheet,<br/>P&amp;L, monthly tax recap, corporate tax</font>>, fillcolor="#fdecec", color="#c0392b"];
+  hr    [label=<<b>HR &amp; Payroll</b>  [F7]<br/><font point-size="10.5">employees, attendance, salaries,<br/>sales commission, PPh 21</font>>, fillcolor="#eef2f5", color="#52606d"];
+  exp   [label=<<b>Export</b>  [plan]<br/><font point-size="10.5">foreign-currency invoices, HS codes,<br/>PEB data, 0% export VAT</font>>, fillcolor="white", color="#9aa5b1", style="rounded,dashed", fontcolor="#52606d"];
+
+  {rank=same; crm; master}
+  {rank=same; wh; dlv; dash; exp}
+  {rank=same; pur; acc; hr}
+
+  master -> crm   [label="customers, products"];
+  master -> sales [label="customers, products, prices"];
+  crm    -> sales [dir=both, label="CRM → Sales: accepted quotation becomes an order\nSales → CRM: order history per customer"];
+  sales  -> dash  [label="sales, receivables"];
+  sales  -> wh    [dir=both, label="Sales → Warehouse: orders to pick, returns to inspect\nWarehouse → Sales: available stock, inspection result"];
+  sales  -> dlv   [dir=both, label="Sales → Delivery: invoiced orders per route\nDelivery → Sales: proof of delivery, cash collected"];
+  sales  -> exp   [style=dashed, color="#9aa5b1", label="export orders (later)"];
+  wh     -> dlv   [label="picked goods\nwith batch no."];
+  wh     -> pur   [dir=both, label="Warehouse → Purchasing: goods received, low stock\nPurchasing → Warehouse: expected deliveries"];
+  wh     -> acc   [label="cost of goods sold, stock value"];
+  dlv    -> acc   [label="cash deposits"];
+  sales  -> acc   [label="sales, VAT, payments"];
+  pur    -> acc   [label="purchases, VAT in,\nwithholding tax"];
+  dash -> wh -> dlv -> exp [style=invis];
+  acc    -> hr    [dir=back, label="payroll, PPh 21"];
+  sales  -> hr    [label="sales per salesman\nfor commission"];
+}

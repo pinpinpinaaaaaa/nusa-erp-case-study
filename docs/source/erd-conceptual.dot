@@ -1,0 +1,84 @@
+graph erd {
+  graph [rankdir=LR, fontname="Inter", bgcolor="white", pad=0.4, nodesep=0.3, ranksep=0.75, splines=true, compound=true,
+         label="Nusa ERP · conceptual data model, all phases\nCrow's foot marks the 'many' side · box colour = phase that adds the entity", labelloc=t, fontsize=17];
+  node [fontname="Inter", fontsize=11.5, shape=box, style="rounded,filled", color="#52606d", margin="0.16,0.08"];
+  edge [color="#7b8794", penwidth=1.1, dir=both, arrowtail=none, arrowhead=none, fontname="Inter", fontsize=9.5, fontcolor="#52606d"];
+
+  subgraph cluster_f1 { label="Master data and Sales [F1]"; fontsize=12; style="rounded,dashed"; color="#2f7d5b";
+    node [fillcolor="#e3f2ec", color="#2f7d5b"];
+    Customer; Product; Route; Employee_User [label="User / Employee"]; SalesOrder [label="Sales order"]; Invoice; Payment; Return; CreditNote [label="Credit note"]; ContractPrice [label="Contract price"];
+  }
+  subgraph cluster_f2 { label="CRM [F2]"; fontsize=12; style="rounded,dashed"; color="#4c5fd5";
+    node [fillcolor="#e8f0fe", color="#4c5fd5"];
+    Inquiry; Opportunity; Quotation; Visit; Complaint; Sampling [label="Sampling program"];
+  }
+  subgraph cluster_f3 { label="Warehouse & Stock [F3]"; fontsize=12; style="rounded,dashed"; color="#c77700";
+    node [fillcolor="#fff4e5", color="#c77700"];
+    Batch; StockMove [label="Stock movement"]; StockCount [label="Stock count"]; Recall;
+  }
+  subgraph cluster_f4 { label="Delivery [F4]"; fontsize=12; style="rounded,dashed"; color="#b03a7a";
+    node [fillcolor="#fdf0f6", color="#b03a7a"];
+    Vehicle; Trip [label="Delivery trip"]; Stop [label="Delivery stop"]; POD [label="Proof of delivery"]; CashDeposit [label="Cash deposit"];
+  }
+  subgraph cluster_f5 { label="Purchasing [F5]"; fontsize=12; style="rounded,dashed"; color="#7048c2";
+    node [fillcolor="#f3eefc", color="#7048c2"];
+    Factory [label="Partner factory"]; PO [label="Purchase order"]; GoodsReceipt [label="Goods receipt"]; SupplierInvoice [label="Supplier invoice"]; Vendor [label="Service vendor"]; Withholding [label="Withholding slip"];
+  }
+  subgraph cluster_f6 { label="Accounting [F6]"; fontsize=12; style="rounded,dashed"; color="#c0392b";
+    node [fillcolor="#fdecec", color="#c0392b"];
+    Account; Journal [label="Journal entry"]; TaxPeriod [label="Tax period"];
+  }
+  subgraph cluster_f7 { label="HR & Payroll [F7]"; fontsize=12; style="rounded,dashed"; color="#52606d";
+    node [fillcolor="#eef2f5", color="#52606d"];
+    Attendance; PayrollRun [label="Payroll run"]; Commission;
+  }
+
+  // F1
+  Route -- Customer [arrowhead=crow];
+  Employee_User -- Customer [arrowhead=crow, label="salesman of"];
+  Customer -- SalesOrder [arrowhead=crow];
+  SalesOrder -- Product [arrowtail=crow, arrowhead=crow, label="lines"];
+  Customer -- ContractPrice [arrowhead=crow];
+  Product -- ContractPrice [arrowhead=crow];
+  SalesOrder -- Invoice [label="1 : 1"];
+  Invoice -- Payment [arrowtail=crow, arrowhead=crow, label="allocations"];
+  Invoice -- Return [arrowhead=crow];
+  Return -- CreditNote [label="1 : 0..1"];
+  // F2
+  Inquiry -- Opportunity [arrowhead=crow];
+  Opportunity -- Quotation [arrowhead=crow];
+  Quotation -- SalesOrder [label="converts to 0..1"];
+  Customer -- Opportunity [arrowhead=crow];
+  Customer -- Visit [arrowhead=crow];
+  Customer -- Complaint [arrowhead=crow];
+  Sampling -- Customer [arrowtail=crow, arrowhead=crow];
+  // F3
+  Product -- Batch [arrowhead=crow];
+  Batch -- StockMove [arrowhead=crow];
+  StockCount -- Batch [arrowtail=crow, arrowhead=crow];
+  Recall -- Batch [arrowhead=crow];
+  // F4
+  Vehicle -- Trip [arrowhead=crow];
+  Trip -- Stop [arrowhead=crow];
+  Stop -- Invoice [label="delivers 1..*", arrowhead=crow];
+  Stop -- POD [label="1 : 1"];
+  Trip -- CashDeposit [label="1 : 0..1"];
+  Stop -- Batch [arrowtail=crow, arrowhead=crow, label="batches shipped"];
+  // F5
+  Factory -- PO [arrowhead=crow];
+  PO -- GoodsReceipt [arrowhead=crow];
+  GoodsReceipt -- Batch [arrowhead=crow, label="creates"];
+  PO -- SupplierInvoice [arrowhead=crow];
+  Vendor -- Withholding [arrowhead=crow];
+  Factory -- Product [arrowhead=crow, label="makes"];
+  // F6
+  Account -- Journal [arrowhead=crow, label="lines"];
+  TaxPeriod -- Journal [arrowhead=crow];
+  Invoice -- Journal [label="posts"]; Payment -- Journal [label="posts"]; SupplierInvoice -- Journal [label="posts"]; StockMove -- Journal [label="posts"];
+  // F7
+  Employee_User -- Attendance [arrowhead=crow];
+  Employee_User -- PayrollRun [arrowtail=crow, arrowhead=crow];
+  Employee_User -- Commission [arrowhead=crow];
+  Invoice -- Commission [arrowtail=crow, arrowhead=crow, label="paid invoices"];
+  PayrollRun -- Journal [label="posts"];
+}

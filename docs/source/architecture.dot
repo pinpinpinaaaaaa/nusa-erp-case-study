@@ -1,0 +1,22 @@
+digraph arch {
+  graph [rankdir=LR, fontname="Inter", bgcolor="white", pad=0.4, nodesep=0.5, ranksep=0.9, compound=true,
+         label="Nusa ERP · deployment and application architecture (Phase 1)", labelloc=t, fontsize=17];
+  node [fontname="Inter", fontsize=11.5, shape=box, style="rounded,filled", fillcolor="#f5f7fa", color="#7b8794", margin="0.18,0.1"];
+  edge [fontname="Inter", fontsize=10, color="#7b8794", fontcolor="#3e4c59", arrowsize=0.7];
+
+  phone [label="Salesman phone\n(browser, 4G)"]; pc [label="Office PCs\n(browser, LAN)"]; pbi [label="Power BI Desktop\n(management laptop)", fillcolor="#eef2ff", color="#4c5fd5"];
+  subgraph cluster_server { label="Office server · Docker Compose"; fontsize=13; style="rounded"; color="#52606d"; margin=16;
+    proxy [label="Caddy\nreverse proxy, HTTPS"];
+    subgraph cluster_app { label="web · Python 3.12, FastAPI, Uvicorn"; fontsize=12; style="rounded,filled"; fillcolor="#f0faf5"; color="#2f7d5b"; margin=14;
+      ui [label="Presentation\nJinja2 templates + HTMX\nrole check per route", fillcolor="white", color="#2f7d5b"];
+      svc [label="Services (one package per module)\nsales: orders, pricing, credit, invoicing,\npayments, returns · core: users, audit, settings", fillcolor="white", color="#2f7d5b"];
+      repo [label="Data access\nSQLAlchemy 2 + Alembic migrations", fillcolor="white", color="#2f7d5b"];
+    }
+    db [label="PostgreSQL 16\napp schema + reporting views", shape=cylinder, fillcolor="#e8f0fe", color="#4c5fd5"];
+    backup [label="backup job\npg_dump daily, 30 days kept"];
+  }
+  phone -> proxy [label="HTTPS"]; pc -> proxy [label="HTTPS"];
+  proxy -> ui; ui -> svc; svc -> repo; repo -> db;
+  backup -> db [dir=back, style=dashed, label="dump"];
+  pbi -> db [label="read-only role,\nreporting views only", style=dashed, color="#4c5fd5"];
+}
